@@ -1,7 +1,6 @@
 
 import React, { useState } from 'react';
 import { Note, ThemeColors } from '../types';
-import { processNoteContent } from '../geminiService';
 
 interface NotesViewProps {
   notes: Note[];
@@ -11,13 +10,11 @@ interface NotesViewProps {
 
 const NotesView: React.FC<NotesViewProps> = ({ notes, setNotes, colors }) => {
   const [content, setContent] = useState('');
-  const [isProcessing, setIsProcessing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
-  const addNote = async () => {
+  const addNote = () => {
     if (!content.trim()) return;
     
-    setIsProcessing(true);
     const id = Date.now().toString();
     const newNote: Note = {
       id,
@@ -27,19 +24,7 @@ const NotesView: React.FC<NotesViewProps> = ({ notes, setNotes, colors }) => {
     };
 
     setNotes(prev => [newNote, ...prev]);
-    const currentContent = content;
     setContent('');
-
-    // Async processing via Gemini
-    const result = await processNoteContent(currentContent);
-    if (result) {
-      setNotes(prev => prev.map(n => n.id === id ? { 
-        ...n, 
-        category: result.category as Note['category'], 
-        summary: result.summary 
-      } : n));
-    }
-    setIsProcessing(false);
   };
 
   const deleteNote = (id: string) => {
@@ -56,7 +41,7 @@ const NotesView: React.FC<NotesViewProps> = ({ notes, setNotes, colors }) => {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-16 space-y-4 md:space-y-0">
         <div>
           <h2 className="text-4xl font-display italic mb-2">Creative Thoughts</h2>
-          <p className={`${colors.muted} font-serif italic`}>A mess-free brain dump for your dreaming mind.</p>
+          <p className={`${colors.muted} font-serif italic`}>A local space for your dreaming mind.</p>
         </div>
         <div className="w-full md:w-64">
           <input
@@ -73,16 +58,16 @@ const NotesView: React.FC<NotesViewProps> = ({ notes, setNotes, colors }) => {
         <textarea
           value={content}
           onChange={(e) => setContent(e.target.value)}
-          placeholder="What's on your heart? (Write freely, I'll organize it for you...)"
+          placeholder="What's on your heart? (Notes stay on your device...)"
           className="w-full h-32 bg-transparent resize-none focus:outline-none italic placeholder:opacity-30 leading-relaxed"
         />
         <div className="flex justify-end mt-4">
           <button 
             onClick={addNote}
-            disabled={isProcessing || !content.trim()}
-            className={`px-8 py-3 rounded-full ${colors.accent} text-[10px] uppercase tracking-widest font-bold transition-all ${isProcessing ? 'animate-pulse' : 'hover:scale-105'}`}
+            disabled={!content.trim()}
+            className={`px-8 py-3 rounded-full ${colors.accent} text-[10px] uppercase tracking-widest font-bold transition-all hover:scale-105 active:scale-95 disabled:opacity-30`}
           >
-            {isProcessing ? 'Gently Organizing...' : 'Save Thought'}
+            Save Thought
           </button>
         </div>
       </div>
@@ -105,17 +90,11 @@ const NotesView: React.FC<NotesViewProps> = ({ notes, setNotes, colors }) => {
               </button>
             </div>
             
-            <p className="leading-relaxed mb-6 opacity-80 whitespace-pre-wrap">{note.content}</p>
+            <p className="leading-relaxed opacity-80 whitespace-pre-wrap">{note.content}</p>
             
             {note.summary && (
-              <div className="pt-4 border-t border-black/5">
+              <div className="pt-4 mt-4 border-t border-black/5">
                 <p className="text-xs italic font-serif opacity-50">“{note.summary}”</p>
-              </div>
-            )}
-
-            {!note.summary && isProcessing && note.id === notes[0]?.id && (
-              <div className="pt-4 border-t border-black/5 animate-pulse">
-                <p className="text-[10px] uppercase tracking-widest opacity-20">Summarizing...</p>
               </div>
             )}
           </div>
